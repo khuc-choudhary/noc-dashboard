@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Tickets{% endblock %}
+{% block content %}
+<h1>Tickets</h1>
+{% if tickets %}
+<div class="scroll"><table>
+  <thead><tr><th>Ticket</th><th>Cause</th><th>Priority</th><th>Status</th><th>Started</th><th class="num">Downtime</th></tr></thead>
+  <tbody>{% for t in tickets %}
+    <tr>
+      <td><a href="{{ url_for('ticket', ticket_id=t.id) }}"><strong>#{{ t.id }} {{ t.service_name }}</strong></a></td>
+      <td>{{ t.cause }}</td><td>{{ t.priority }}</td>
+      <td><span class="status {{ 'up' if t.status == 'RESOLVED' else 'down' }}">{{ t.status|capitalize }}</span></td>
+      <td>{{ t.opened_at|when }}</td>
+      <td class="num">{{ ((t.resolved_at or now) - t.opened_at)|duration }}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="muted">No tickets yet. One opens by itself when a service goes down.</p>{% endif %}
+{% endblock %}

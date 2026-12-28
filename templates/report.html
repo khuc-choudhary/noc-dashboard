@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Report{% endblock %}
+{% block content %}
+<div class="headline"><h1>Uptime report</h1>
+  <a href="{{ url_for('report_csv', period=period) }}">Download CSV</a></div>
+<p class="periods">{% for id, p in periods.items() %}<a href="{{ url_for('report', period=id) }}" {% if id == period %}aria-current="page"{% endif %}>{{ p[0] }}</a>{% endfor %}</p>
+<div class="scroll"><table>
+  <thead><tr><th>Service</th><th class="num">Uptime</th><th class="num">Average response</th><th class="num">Incidents</th><th class="num">Downtime</th><th class="num">Checks</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td><strong>{{ r.name }}</strong></td>
+      <td class="num">{% if r.uptime is none %}-{% else %}{{ '%.2f'|format(r.uptime) }}%{% endif %}</td>
+      <td class="num">{% if r.ms is none %}-{% else %}{{ r.ms }} ms{% endif %}</td>
+      <td class="num">{{ r.incidents }}</td>
+      <td class="num">{{ r.downtime|duration if r.downtime else '-' }}</td>
+      <td class="num">{{ r.checks }}</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+<p class="muted small">Uptime is passed checks divided by all checks. Time when this app was not running is not counted.</p>
+{% endblock %}

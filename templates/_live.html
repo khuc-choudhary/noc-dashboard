@@ -1,0 +1,69 @@
+<div class="headline">
+  <div>
+    <h1>
+      {%- if not services %}No services yet
+      {%- elif down %}{{ down }} of {{ services|length }} services {{ 'is' if down == 1 else 'are' }} down
+      {%- elif failing %}{{ failing }} {{ 'service is' if failing == 1 else 'services are' }} failing checks
+      {%- elif waiting %}Running the first checks
+      {%- else %}All {{ services|length }} services are up{% endif -%}
+    </h1>
+    <p class="muted">
+      {% if state.last_round %}Last checked {{ (now - state.last_round)|duration }} ago{% else %}Waiting for results{% endif %}
+    </p>
+  </div>
+  <form method="post" action="{{ url_for('check_now') }}"><button>Check now</button></form>
+</div>
+
+{% if state.offline %}
+<p class="notice">This laptop looks offline, so outside services are not being marked down. Checks continue every round.</p>
+{% endif %}
+
+{% if services %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Service</th><th>Status</th><th class="num">Response</th><th>Last 30 checks</th><th>Priority</th></tr></thead>
+  <tbody>
+  {% for s in services %}
+    <tr>
+      <td><strong>{{ s.name }}</strong><br><span class="muted small">{{ s.target }}{% if s.port %}:{{ s.port }}{% endif %}</span></td>
+      <td>
+        <span class="status {{ s.status|lower }}">{{ {'NEW':'Waiting'}.get(s.status, s.status|capitalize) }}</span>
+        {% if s.last_error %}<br><span class="small">{{ s.last_error }}{% if s.status == 'FAILING' %} ({{ s.fail_count }} of {{ fails_needed }}){% endif %}</span>{% endif %}
+      </td>
+      <td class="num">{% if s.last_ms is not none and s.status == 'UP' %}{{ s.last_ms }} ms{% else %}-{% endif %}</td>
+      <td><span class="history" role="img" aria-label="{{ s.history|selectattr('ok')|list|length }} of the last {{ s.history|length }} checks passed">
+        {%- for c in s.history %}<i class="{{ 'ok' if c.ok else 'bad' }}" title="{{ c.at|when }}: {{ c.error or ((c.ms|string) ~ ' ms' if c.ms is not none else 'OK') }}"></i>{% endfor -%}
+      </span></td>
+      <td>{{ s.priority }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p><a href="{{ url_for('services') }}">Add your first service</a> to start monitoring.</p>
+{% endif %}
+
+<div class="columns">
+  <section>
+    <h2>Open tickets</h2>
+    {% for t in tickets %}
+    <a class="ticket" href="{{ url_for('ticket', ticket_id=t.id) }}">
+      <strong>#{{ t.id }} {{ t.service_name }}</strong>
+      <span>{{ t.priority }}, {{ t.status|lower }}, down for {{ (now - t.opened_at)|duration }}</span>
+    </a>
+    {% else %}<p class="muted">Nothing open.</p>{% endfor %}
+  </section>
+  <section>
+    <h2>This laptop</h2>
+    {% if laptop %}
+    {% for label, value in [('CPU', laptop.cpu), ('Memory', laptop.memory), ('Disk', laptop.disk)] %}
+    <div class="meter">
+      <span>{{ label }}</span>
+      <span class="track"><span class="{{ 'high' if value >= 90 }}" style="width:{{ value }}%"></span></span>
+      <span class="num">{{ value|round|int }}%{% if value >= 90 %} high{% endif %}</span>
+    </div>
+    {% endfor %}
+    {% else %}<p class="muted">Waiting for the first reading.</p>{% endif %}
+  </section>
+</div>

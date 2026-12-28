@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div id="live">{% include "_live.html" %}</div>
+{% if services %}
+<section>
+  <div class="headline">
+    <h2>Response time</h2>
+    <label>Service
+      <select id="pick">{% for s in services|sort(attribute='name') %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+    </label>
+  </div>
+  <div class="chart"><canvas id="chart" role="img" aria-label="Response time of the chosen service over its last 60 checks"></canvas></div>
+  <p class="muted small">Milliseconds, last 60 checks. Gaps are failed checks.</p>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+{% endblock %}

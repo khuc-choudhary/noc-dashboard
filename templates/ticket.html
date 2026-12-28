@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ t.id }}{% endblock %}
+{% block content %}
+<div class="headline">
+  <div>
+    <h1>#{{ t.id }} {{ t.service_name }}</h1>
+    <p><span class="status {{ 'up' if t.status == 'RESOLVED' else 'down' }}">{{ t.status|capitalize }}</span>
+      {{ t.priority }}. {{ t.cause }}. Down for {{ ((t.resolved_at or now) - t.opened_at)|duration }}.</p>
+  </div>
+  {% if t.status == 'OPEN' %}<form method="post" action="{{ url_for('acknowledge', ticket_id=t.id) }}"><button>Acknowledge</button></form>{% endif %}
+</div>
+<h2>Timeline</h2>
+<ul class="timeline">
+  <li><time>{{ t.opened_at|when }}</time><span>First failed check</span></li>
+  {% for e in events %}<li><time>{{ e.at|when }}</time><span>{{ e.text }}</span></li>{% endfor %}
+</ul>
+<form class="stack" method="post" action="{{ url_for('add_note', ticket_id=t.id) }}">
+  <label>Add a note<textarea name="note" rows="3" maxlength="1000" required placeholder="What you checked and what you found"></textarea></label>
+  <button>Save note</button>
+</form>
+{% endblock %}
